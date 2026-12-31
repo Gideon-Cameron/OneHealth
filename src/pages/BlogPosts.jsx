@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
 
 import { db } from "../lib/firebase";
-
+import PropTypes from "prop-types";
 function formatDate(date) {
   if (!date) return "Date unavailable";
 
@@ -23,7 +23,7 @@ function formatDate(date) {
   });
 }
 
-function BlogPosts() {
+function BlogPosts({ onCreatePost }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -69,29 +69,38 @@ function BlogPosts() {
   return (
     <div>
       {/* Page heading */}
-      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="mb-2 text-sm text-teal-400">
-            Content Management
-          </p>
+<div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+  <div>
+    <p className="mb-2 text-sm text-teal-400">
+      Content Management
+    </p>
 
-          <h1 className="text-2xl font-semibold text-white">
-            Blog Posts
-          </h1>
+    <h1 className="text-2xl font-semibold text-white">
+      Blog Posts
+    </h1>
 
-          <p className="mt-2 text-sm text-slate-400">
-            Manage and organize your website's blog content.
-          </p>
-        </div>
+    <p className="mt-2 text-sm text-slate-400">
+      Manage and organize your website's blog content.
+    </p>
+  </div>
 
-        <button
-          onClick={fetchPosts}
-          disabled={loading}
-          className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-teal-400/40 hover:text-teal-300 disabled:opacity-50"
-        >
-          {loading ? "Refreshing..." : "↻ Refresh Posts"}
-        </button>
-      </div>
+  <div className="flex flex-wrap gap-3">
+    <button
+      onClick={fetchPosts}
+      disabled={loading}
+      className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-teal-400/40 hover:text-teal-300 disabled:opacity-50"
+    >
+      {loading ? "Refreshing..." : "↻ Refresh Posts"}
+    </button>
+
+    <button
+      onClick={onCreatePost}
+      className="rounded-lg bg-teal-500 px-4 py-2.5 text-sm font-semibold text-[#06131a] transition hover:bg-teal-400"
+    >
+      + Create Post
+    </button>
+  </div>
+</div>
 
       {/* Post count */}
       <div className="mb-5 flex items-center gap-2">
@@ -195,5 +204,9 @@ function BlogPosts() {
     </div>
   );
 }
+
+BlogPosts.propTypes = {
+    onCreatePost: PropTypes.func.isRequired,
+  };
 
 export default BlogPosts;

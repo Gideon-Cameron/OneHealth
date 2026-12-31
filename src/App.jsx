@@ -5,6 +5,8 @@ import {
   onAuthStateChanged,
   signOut,
 } from "firebase/auth";
+import BlogPosts from "./pages/BlogPosts";
+import CreatePost from "./pages/CreatePost";
 
 import { auth } from "./lib/firebase";
 
@@ -23,6 +25,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [activePage, setActivePage] = useState("Dashboard");
+  const [showCreatePost, setShowCreatePost] = useState(false);
 
   // Check authentication status
   useEffect(() => {
@@ -388,23 +391,22 @@ function App() {
             </>
           )}
 
-          {activePage === "Blog Posts" && (
-            <section className="rounded-xl border border-slate-800 bg-[#101b2b] p-6 md:p-8">
-              <p className="mb-2 text-sm text-teal-400">
-                Content Management
-              </p>
-
-              <h1 className="text-2xl font-semibold text-white">
-                Blog Posts
-              </h1>
-
-              <p className="mt-3 text-sm leading-6 text-slate-400">
-                This is where you'll create, edit, publish and manage
-                your website's blog posts. We'll connect it to
-                Firestore in the next stage.
-              </p>
-            </section>
-          )}
+            {activePage === "Blog Posts" && (
+              <>
+                {showCreatePost ? (
+                <CreatePost
+                  onBack={() => setShowCreatePost(false)}
+                  onSave={(post) => {
+                  console.log("Post ready to save:", post);
+                }}
+              />
+            ) : (
+            <BlogPosts
+              onCreatePost={() => setShowCreatePost(true)}
+            />
+         )}
+       </>
+      )}
 
           {activePage === "Settings" && (
             <section className="rounded-xl border border-slate-800 bg-[#101b2b] p-6 md:p-8">
@@ -430,3 +432,5 @@ function App() {
 }
 
 export default App;
+
+
