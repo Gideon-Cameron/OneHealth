@@ -8,7 +8,14 @@ import {
 import BlogPosts from "./pages/BlogPosts";
 import CreatePost from "./pages/CreatePost";
 
-import { auth } from "./lib/firebase";
+import { auth, db } from "./lib/firebase";
+import {
+  addDoc,
+  collection,
+  doc,
+  serverTimestamp,
+  updateDoc,
+} from "firebase/firestore";
 
 const navigation = [
   { name: "Dashboard", icon: "◫" },
@@ -26,6 +33,7 @@ function App() {
   const [error, setError] = useState("");
   const [activePage, setActivePage] = useState("Dashboard");
   const [showCreatePost, setShowCreatePost] = useState(false);
+  const [editingPost, setEditingPost] = useState(null);
 
   // Check authentication status
   useEffect(() => {
@@ -394,19 +402,70 @@ function App() {
             {activePage === "Blog Posts" && (
               <>
                 {showCreatePost ? (
-                <CreatePost
-                  onBack={() => setShowCreatePost(false)}
-                  onSave={(post) => {
-                  console.log("Post ready to save:", post);
-                }}
-              />
-            ) : (
-            <BlogPosts
-              onCreatePost={() => setShowCreatePost(true)}
-            />
-         )}
-       </>
-      )}
+                  <CreatePost
+                    post={editingPost}
+                    onBack={() => {
+                      setShowCreatePost(false);
+                      setEditingPost(null);
+                    }}
+                    onSave={async (post) => {
+                      try {
+                        const postData = {
+                          title: post.title,
+                          content: post.content,
+                          mediaLink: post.mediaLink,
+                          imageUrl: post.imageUrl,
+                          imageFileId: post.imageFileId,
+                          status: post.status,
+                          updatedAt: serverTimestamp(),
+                        };
+
+                        if (editingPost) {
+                          // Update an existing post
+                          await updateDoc(
+                            doc(db, "blogPosts", editingPost.id),
+                            postData
+                          );
+
+                          console.log("Post updated successfully!");
+                        } else {
+                          // Create a new post
+                          await addDoc(
+                            collection(db, "blogPosts"),
+                            {
+                              ...postData,
+                              createdAt: serverTimestamp(),
+                            }
+                          );
+
+                          console.log("Post saved successfully!");
+                        }
+
+                        setShowCreatePost(false);
+                        setEditingPost(null);
+
+                      } catch (error) {
+                        console.error("Error saving post:", error);
+                        alert(
+                          "Something went wrong while saving your post. Please try again."
+                        );
+                      }
+                    }}
+                  />
+                ) : (
+                  <BlogPosts
+                    onCreatePost={() => {
+                      setEditingPost(null);
+                      setShowCreatePost(true);
+                    }}
+                    onEditPost={(post) => {
+                      setEditingPost(post);
+                      setShowCreatePost(true);
+                    }}
+                  />
+                )}
+              </>
+            )}
 
           {activePage === "Settings" && (
             <section className="rounded-xl border border-slate-800 bg-[#101b2b] p-6 md:p-8">

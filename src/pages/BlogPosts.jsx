@@ -1,9 +1,10 @@
 
 import { useEffect, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
+import PropTypes from "prop-types";
 
 import { db } from "../lib/firebase";
-import PropTypes from "prop-types";
+
 function formatDate(date) {
   if (!date) return "Date unavailable";
 
@@ -23,7 +24,7 @@ function formatDate(date) {
   });
 }
 
-function BlogPosts({ onCreatePost }) {
+function BlogPosts({ onCreatePost, onEditPost }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -69,38 +70,38 @@ function BlogPosts({ onCreatePost }) {
   return (
     <div>
       {/* Page heading */}
-<div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-  <div>
-    <p className="mb-2 text-sm text-teal-400">
-      Content Management
-    </p>
+      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <p className="mb-2 text-sm text-teal-400">
+            Content Management
+          </p>
 
-    <h1 className="text-2xl font-semibold text-white">
-      Blog Posts
-    </h1>
+          <h1 className="text-2xl font-semibold text-white">
+            Blog Posts
+          </h1>
 
-    <p className="mt-2 text-sm text-slate-400">
-      Manage and organize your website's blog content.
-    </p>
-  </div>
+          <p className="mt-2 text-sm text-slate-400">
+            Manage and organize your website's blog content.
+          </p>
+        </div>
 
-  <div className="flex flex-wrap gap-3">
-    <button
-      onClick={fetchPosts}
-      disabled={loading}
-      className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-teal-400/40 hover:text-teal-300 disabled:opacity-50"
-    >
-      {loading ? "Refreshing..." : "↻ Refresh Posts"}
-    </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={fetchPosts}
+            disabled={loading}
+            className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-teal-400/40 hover:text-teal-300 disabled:opacity-50"
+          >
+            {loading ? "Refreshing..." : "↻ Refresh Posts"}
+          </button>
 
-    <button
-      onClick={onCreatePost}
-      className="rounded-lg bg-teal-500 px-4 py-2.5 text-sm font-semibold text-[#06131a] transition hover:bg-teal-400"
-    >
-      + Create Post
-    </button>
-  </div>
-</div>
+          <button
+            onClick={onCreatePost}
+            className="rounded-lg bg-teal-500 px-4 py-2.5 text-sm font-semibold text-[#06131a] transition hover:bg-teal-400"
+          >
+            + Create Post
+          </button>
+        </div>
+      </div>
 
       {/* Post count */}
       <div className="mb-5 flex items-center gap-2">
@@ -150,10 +151,13 @@ function BlogPosts({ onCreatePost }) {
       {/* Posts list */}
       {!loading && !error && posts.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#101b2b]">
-          <div className="hidden grid-cols-[minmax(0,2fr)_1fr_1fr] gap-4 border-b border-slate-800 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500 sm:grid">
+
+          {/* Table heading */}
+          <div className="hidden grid-cols-[minmax(0,2fr)_1fr_1fr_auto] gap-4 border-b border-slate-800 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500 md:grid">
             <span>Post</span>
             <span>Status</span>
             <span>Date Created</span>
+            <span>Actions</span>
           </div>
 
           <div className="divide-y divide-slate-800">
@@ -164,22 +168,39 @@ function BlogPosts({ onCreatePost }) {
               return (
                 <div
                   key={post.id}
-                  className="grid grid-cols-1 gap-3 px-5 py-5 transition hover:bg-slate-800/20 sm:grid-cols-[minmax(0,2fr)_1fr_1fr] sm:items-center sm:gap-4 sm:px-6"
+                  className="grid grid-cols-1 gap-4 px-5 py-5 transition hover:bg-slate-800/20 md:grid-cols-[minmax(0,2fr)_1fr_1fr_auto] md:items-center md:gap-4 md:px-6"
                 >
-                  <div className="min-w-0">
-                    <h3 className="truncate text-sm font-medium text-slate-200">
-                      {title}
-                    </h3>
+                  {/* Post information */}
+                  <div className="flex min-w-0 items-center gap-4">
+                    {post.imageUrl ? (
+                      <img
+                        src={post.imageUrl}
+                        alt={title}
+                        className="h-16 w-20 shrink-0 rounded-lg border border-slate-700 object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-[#0b1422] text-2xl text-slate-600">
+                        ▧
+                      </div>
+                    )}
 
-                    <p className="mt-1 truncate text-xs text-slate-500">
-                      {post.content || "No content available"}
-                    </p>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-medium text-slate-200">
+                        {title}
+                      </h3>
 
-                    <p className="mt-2 text-xs text-slate-500 sm:hidden">
-                      {formatDate(post.createdAt)}
-                    </p>
+                      <p className="mt-1 line-clamp-2 text-xs text-slate-500">
+                        {post.content || "No content available"}
+                      </p>
+
+                      <p className="mt-2 text-xs text-slate-500 md:hidden">
+                        {formatDate(post.createdAt)}
+                      </p>
+                    </div>
                   </div>
 
+                  {/* Status */}
                   <div>
                     <span
                       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
@@ -192,9 +213,20 @@ function BlogPosts({ onCreatePost }) {
                     </span>
                   </div>
 
-                  <p className="hidden text-sm text-slate-400 sm:block">
+                  {/* Date */}
+                  <p className="hidden text-sm text-slate-400 md:block">
                     {formatDate(post.createdAt)}
                   </p>
+
+                  {/* Actions */}
+                  <div>
+                    <button
+                      onClick={() => onEditPost(post)}
+                      className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-teal-400/50 hover:text-teal-300"
+                    >
+                      Edit
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -206,7 +238,8 @@ function BlogPosts({ onCreatePost }) {
 }
 
 BlogPosts.propTypes = {
-    onCreatePost: PropTypes.func.isRequired,
-  };
+  onCreatePost: PropTypes.func.isRequired,
+  onEditPost: PropTypes.func.isRequired,
+};
 
 export default BlogPosts;

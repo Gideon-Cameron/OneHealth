@@ -3,19 +3,38 @@ import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { uploadImage } from "../services/imagekit";
 
-function CreatePost({ onBack, onSave }) {
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [mediaLink, setMediaLink] = useState("");
+function CreatePost({ post, onBack, onSave }) {
+  const isEditing = Boolean(post);
+
+  const [title, setTitle] = useState(post?.title || post?.Title || "");
+  const [content, setContent] = useState(post?.content || "");
+  const [mediaLink, setMediaLink] = useState(post?.mediaLink || "");
 
   const [selectedImage, setSelectedImage] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
-  const [imageFileId, setImageFileId] = useState("");
+  const [imageUrl, setImageUrl] = useState(post?.imageUrl || "");
+  const [imageFileId, setImageFileId] = useState(post?.imageFileId || "");
 
+  const [imageRemoved, setImageRemoved] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [imageError, setImageError] = useState("");
+
+  // Update editor fields when a different post is selected
+  useEffect(() => {
+    setTitle(post?.title || post?.Title || "");
+    setContent(post?.content || "");
+    setMediaLink(post?.mediaLink || "");
+    setImageUrl(post?.imageUrl || "");
+    setImageFileId(post?.imageFileId || "");
+    setSelectedImage(null);
+    setImageRemoved(false);
+    setImageProgressReset();
+  }, [post]);
+
+  function setImageProgressReset() {
+    setUploadProgress(0);
+  }
 
   // Create and clean up the local image preview
   useEffect(() => {
@@ -49,12 +68,12 @@ function CreatePost({ onBack, onSave }) {
     setSelectedImage(file);
     setImageUrl("");
     setImageFileId("");
-    setImageProgressReset();
-    setImageError("");
-  }
-
-  function setImageProgressReset() {
+    setImageRemoved(false);
     setUploadProgress(0);
+    setImageError("");
+
+    // Allow selecting the same file again
+    e.target.value = "";
   }
 
   // Upload image to ImageKit
@@ -81,11 +100,12 @@ function CreatePost({ onBack, onSave }) {
     }
   }
 
-  // Remove selected image
+  // Remove selected or existing image
   function handleRemoveImage() {
     setSelectedImage(null);
     setImageUrl("");
     setImageFileId("");
+    setImageRemoved(true);
     setUploadProgress(0);
     setImageError("");
   }
@@ -98,9 +118,12 @@ function CreatePost({ onBack, onSave }) {
       mediaLink,
       imageUrl,
       imageFileId,
+      imageRemoved,
       status,
     });
   }
+
+  const currentImage = imagePreview || imageUrl;
 
   return (
     <div>
@@ -118,11 +141,13 @@ function CreatePost({ onBack, onSave }) {
         </p>
 
         <h1 className="text-2xl font-semibold text-white">
-          Create Blog Post
+          {isEditing ? "Edit Blog Post" : "Create Blog Post"}
         </h1>
 
         <p className="mt-2 text-sm text-slate-400">
-          Write and prepare a new article for your website.
+          {isEditing
+            ? "Make changes to your existing article."
+            : "Write and prepare a new article for your website."}
         </p>
       </div>
 
@@ -177,22 +202,24 @@ function CreatePost({ onBack, onSave }) {
               </p>
             </div>
 
-            {imagePreview ? (
+            {currentImage ? (
               <div className="overflow-hidden rounded-xl border border-slate-700 bg-[#0b1422]">
                 <img
-                  src={imagePreview}
-                  alt="Selected blog post preview"
+                  src={currentImage}
+                  alt="Blog post preview"
                   className="max-h-72 w-full object-cover"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-700 p-4">
                   <div className="min-w-0">
-                    <p className="truncate text-sm text-slate-200">
-                      {selectedImage?.name}
+                    <p className="text-sm text-slate-200">
+                      {selectedImage?.name || "Featured image"}
                     </p>
 
                     <p className="mt-1 text-xs text-slate-500">
-                      {(selectedImage.size / (1024 * 1024)).toFixed(2)} MB
+                      {selectedImage
+                        ? `${(selectedImage.size / (1024 * 1024)).toFixed(2)} MB`
+                        : "Image currently attached to this post"}
                     </p>
                   </div>
 
@@ -206,40 +233,50 @@ function CreatePost({ onBack, onSave }) {
                   </button>
                 </div>
 
-                {imageUrl ? (
+                {imageUrl && !selectedImage && (
                   <div className="border-t border-emerald-400/20 bg-emerald-400/5 p-4">
                     <p className="text-sm font-medium text-emerald-400">
-                      ✓ Image uploaded successfully
+                      ✓ Image ready
                     </p>
                     <p className="mt-1 break-all text-xs text-slate-500">
                       {imageUrl}
                     </p>
                   </div>
-                ) : (
+                )}
+
+                {selectedImage && (
                   <div className="border-t border-slate-700 p-4">
-                    <button
-                      type="button"
-                      onClick={handleImageUpload}
-                      disabled={uploading}
-                      className="w-full rounded-lg bg-teal-500 px-4 py-3 text-sm font-semibold text-[#06131a] transition hover:bg-teal-400 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {uploading ? "Uploading..." : "Upload Image"}
-                    </button>
+                    {imageUrl ? (
+                      <p className="text-sm font-medium text-emerald-400">
+                        ✓ New image uploaded successfully
+                      </p>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleImageUpload}
+                          disabled={uploading}
+                          className="w-full rounded-lg bg-teal-500 px-4 py-3 text-sm font-semibold text-[#06131a] transition hover:bg-teal-400 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {uploading ? "Uploading..." : "Upload New Image"}
+                        </button>
 
-                    {uploading && (
-                      <div className="mt-4">
-                        <div className="mb-2 flex justify-between text-xs text-slate-400">
-                          <span>Uploading to ImageKit</span>
-                          <span>{uploadProgress}%</span>
-                        </div>
+                        {uploading && (
+                          <div className="mt-4">
+                            <div className="mb-2 flex justify-between text-xs text-slate-400">
+                              <span>Uploading to ImageKit</span>
+                              <span>{uploadProgress}%</span>
+                            </div>
 
-                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
-                          <div
-                            className="h-full rounded-full bg-teal-400 transition-all"
-                            style={{ width: `${uploadProgress}%` }}
-                          />
-                        </div>
-                      </div>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
+                              <div
+                                className="h-full rounded-full bg-teal-400 transition-all"
+                                style={{ width: `${uploadProgress}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 )}
@@ -309,9 +346,21 @@ function CreatePost({ onBack, onSave }) {
             </p>
 
             <div className="mt-2 flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-amber-400" />
-              <span className="text-sm text-amber-400">
-                Draft
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  post?.status === "published"
+                    ? "bg-emerald-400"
+                    : "bg-amber-400"
+                }`}
+              />
+              <span
+                className={`text-sm ${
+                  post?.status === "published"
+                    ? "text-emerald-400"
+                    : "text-amber-400"
+                }`}
+              >
+                {post?.status === "published" ? "Published" : "Draft"}
               </span>
             </div>
           </div>
@@ -331,7 +380,7 @@ function CreatePost({ onBack, onSave }) {
             disabled={uploading || (selectedImage && !imageUrl)}
             className="w-full rounded-lg bg-teal-500 px-4 py-3 text-sm font-semibold text-[#06131a] transition hover:bg-teal-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Publish Post
+            {isEditing ? "Update Post" : "Publish Post"}
           </button>
 
           <p className="mt-4 text-xs leading-5 text-slate-500">
@@ -345,6 +394,7 @@ function CreatePost({ onBack, onSave }) {
 }
 
 CreatePost.propTypes = {
+  post: PropTypes.object,
   onBack: PropTypes.func.isRequired,
   onSave: PropTypes.func.isRequired,
 };
