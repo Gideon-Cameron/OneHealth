@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, deleteDoc, doc } from "firebase/firestore";
 import PropTypes from "prop-types";
 
 import { db } from "../lib/firebase";
@@ -28,6 +28,7 @@ function BlogPosts({ onCreatePost, onEditPost }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deletingPostId, setDeletingPostId] = useState(null);
 
   async function fetchPosts() {
     setLoading(true);
@@ -41,7 +42,6 @@ function BlogPosts({ onCreatePost, onEditPost }) {
         ...document.data(),
       }));
 
-      // Sort newest posts first
       fetchedPosts.sort((a, b) => {
         const dateA = a.createdAt?.toDate
           ? a.createdAt.toDate().getTime()
@@ -60,6 +60,32 @@ function BlogPosts({ onCreatePost, onEditPost }) {
       setError("Could not load blog posts. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleDeletePost(post) {
+    const title = post.title || post.Title || "Untitled Post";
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${title}"? This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingPostId(post.id);
+    setError("");
+
+    try {
+      await deleteDoc(doc(db, "blogPosts", post.id));
+
+      setPosts((currentPosts) =>
+        currentPosts.filter((item) => item.id !== post.id)
+      );
+    } catch (error) {
+      console.error("Error deleting blog post:", error);
+      setError("Could not delete this post. Please try again.");
+    } finally {
+      setDeletingPostId(null);
     }
   }
 
@@ -88,7 +114,7 @@ function BlogPosts({ onCreatePost, onEditPost }) {
         <div className="flex flex-wrap gap-3">
           <button
             onClick={fetchPosts}
-            disabled={loading}
+            disabled={loading || deletingPostId !== null}
             className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-teal-400/40 hover:text-teal-300 disabled:opacity-50"
           >
             {loading ? "Refreshing..." : "↻ Refresh Posts"}
@@ -114,6 +140,13 @@ function BlogPosts({ onCreatePost, onEditPost }) {
         </span>
       </div>
 
+      {/* Error */}
+      {!loading && error && (
+        <div className="mb-4 rounded-xl border border-red-500/20 bg-red-500/10 p-5 text-sm text-red-400">
+          {error}
+        </div>
+      )}
+
       {/* Loading */}
       {loading && (
         <div className="flex items-center justify-center rounded-xl border border-slate-800 bg-[#101b2b] py-16">
@@ -121,13 +154,6 @@ function BlogPosts({ onCreatePost, onEditPost }) {
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-700 border-t-teal-400" />
             Loading blog posts...
           </div>
-        </div>
-      )}
-
-      {/* Error */}
-      {!loading && error && (
-        <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-5 text-sm text-red-400">
-          {error}
         </div>
       )}
 
@@ -149,7 +175,7 @@ function BlogPosts({ onCreatePost, onEditPost }) {
       )}
 
       {/* Posts list */}
-      {!loading && !error && posts.length > 0 && (
+      {!loading && posts.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#101b2b]">
 
           {/* Table heading */}
@@ -164,6 +190,7 @@ function BlogPosts({ onCreatePost, onEditPost }) {
             {posts.map((post) => {
               const title = post.title || post.Title || "Untitled Post";
               const status = (post.status || "draft").toLowerCase();
+              const isDeleting = deletingPostId === post.id;
 
               return (
                 <div
@@ -219,12 +246,21 @@ function BlogPosts({ onCreatePost, onEditPost }) {
                   </p>
 
                   {/* Actions */}
-                  <div>
+                  <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => onEditPost(post)}
-                      className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-teal-400/50 hover:text-teal-300"
+                      disabled={isDeleting}
+                      className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-teal-400/50 hover:text-teal-300 disabled:opacity-50"
                     >
                       Edit
+                    </button>
+
+                    <button
+                      onClick={() => handleDeletePost(post)}
+                      disabled={isDeleting || deletingPostId !== null}
+                      className="rounded-lg border border-red-500/30 px-3 py-2 text-xs font-medium text-red-400 transition hover:border-red-400 hover:bg-red-500/10 disabled:opacity-50"
+                    >
+                      {isDeleting ? "Deleting..." : "Delete"}
                     </button>
                   </div>
                 </div>
